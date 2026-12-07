@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sipariş Takip Botu</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 16px;
+    }
+    .kutu {
+      background: #1e293b;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      margin-bottom: 6px;
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .yesil {
+      background: #22c55e;
+      color: #052e16;
+    }
+    .mavi {
+      background: #38bdf8;
+      color: #082f49;
+    }
+    .mesaj {
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      white-space: pre-line;
+      font-size: 13px;
+      border: 1px solid #1e293b;
+    }
+  </style>
+</head>
+<body>
+  <h2>Sipariş Takip Asistanı</h2>
+
+  <div class="kutu">
+    <label>Telegram Bot Token:</label>
+    <input id="token" type="password" placeholder="123456:ABC-DEF..." />
+
+    <label>Chat ID:</label>
+    <input id="chatId" type="text" placeholder="Örn: 987654321" />
+
+    <button class="yesil" onclick="ayarlariKaydet()">Ayarları Kaydet</button>
+    <button class="mavi" onclick="mesajlariGetir()">Son Telegram Mesajlarını Getir</button>
+  </div>
+
+  <div class="kutu">
+    <strong>Gelen Sipariş / Bildirim Akışı</strong>
+    <div id="cikti" class="mesaj">Henüz veri çekilmedi.</div>
+  </div>
+
+  <script>
+    const tokenInput = document.getElementById("token");
+    const chatIdInput = document.getElementById("chatId");
+    const ciktiDiv = document.getElementById("cikti");
+
+    tokenInput.value = localStorage.getItem("tg_token") || "";
+    chatIdInput.value = localStorage.getItem("tg_chat_id") || "";
+
+    function ayarlariKaydet() {
+      localStorage.setItem("tg_token", tokenInput.value.trim());
+      localStorage.setItem("tg_chat_id", chatIdInput.value.trim());
+      ciktiDiv.textContent = "Ayarlar telefona kaydedildi.";
+    }
+
+    async function mesajlariGetir() {
+      const token = tokenInput.value.trim();
+      if (!token) {
+        ciktiDiv.textContent = "Önce Telegram Bot Token gir.";
+        return;
+      }
+      ciktiDiv.textContent = "Mesajlar çekiliyor...";
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates`);
+        const data = await res.json();
+        if (!data.ok) {
+          ciktiDiv.textContent = "Bot Token hatalı veya geçersiz.";
+          return;
+        }
+        const mesajlar = (data.result || [])
+          .map(item => item.message || item.channel_post)
+          .filter(Boolean)
+          .slice(-10)
+          .reverse();
+
+        if (mesajlar.length === 0) {
+          ciktiDiv.textContent = "Bota henüz yeni mesaj düşmemiş.";
+          return;
+        }
+
+        ciktiDiv.textContent = mesajlar
+          .map(m => {
+            const gonderen = m.from?.first_name || m.chat?.title || "Bilinmeyen";
+            const metin = m.text || "[Metin dışı içerik]";
+            return `• ${gonderen}: ${metin}`;
+          })
+          .join("\n\n");
+      } catch (err) {
+        ciktiDiv.textContent = "Bağlantı hatası: " + err.message;
+      }
+    }
+  </script>
+</body>
+  </html>
+  
